@@ -7,10 +7,18 @@ permissions:
   contents: read
 jobs:
   desktop:
+    name: Windows / ${{ matrix.revision }}
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(github.event_name == 'pull_request' && '["head","v0.1.0","v0.2.0","v0.3.0","v0.4.0","v0.5.0","v0.6.0"]' || '["head"]') }}
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ matrix.revision == 'head' && github.sha || matrix.revision }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -23,3 +31,11 @@ jobs:
           call run.bat --help <nul
       - name: Run model, Win32 adapter and Qt tests
         run: .\.venv\Scripts\python.exe -m pytest -q
+      - name: Verify manifest and boot all restored releases
+        if: matrix.revision == 'head' && github.event_name == 'pull_request'
+        env:
+          PYTHONPATH: src;scripts
+        run: |
+          .\.venv\Scripts\python.exe scripts/version_manifest.py --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe scripts/rollback_trials.py

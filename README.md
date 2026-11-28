@@ -1,70 +1,66 @@
-# LiquidCompanion V0.1
+# LiquidCompanion V0.6
 
-一个可以离线运行的 Windows 11 桌宠。程序绘制的小猫会根据桌面活动观察、探头、打盹或招手。驱动它的是 `ncps.torch.LTCCell`：32 个液态神经元保留上一时间步的隐藏状态，根据实际经过的秒数更新。仓库自带训练权重，第一次启动即可推理。
+一个使用液态时间常数神经网络（LTC）的 Windows 11 桌宠。它在 CPU 上持续推理，通过八个可观察的状态控制表情与交互。默认使用已训练的本地权重。屏幕感知、联网认知和持续学习可分别启用，首次安装后可断网运行。
 
-![六种合成环境下，默认模型触发的角色表情](reports/expressions.png)
+![程序绘制的桌宠角色](reports/expressions.png)
 
-## Windows 11 快速开始
+## Windows 启动
 
-1. 安装 **64 位 Python 3.11**，保留 Python Launcher（在终端运行 `py -3.11 --version` 可检查）。下载并解压本项目，或克隆 PR 分支。
-2. 双击 **install.bat**。首次安装需要网络，会在项目的 `.venv` 中安装 CPU 版 PyTorch、ncps 和 Qt 等依赖。
-3. 双击 **run.bat**。桌宠出现在主显示器右下角。此后可断网启动，无需账户、API 密钥或 GPU。
+1. 安装 **64 位 Python 3.11**，保留 Python Launcher。下载本项目或克隆 Git 仓库。版本回档还需要 Git for Windows。
+2. 双击 **install.bat**。脚本在项目的 `.venv` 内安装 CPU 版 PyTorch、ncps、PySide6 Essentials、MSS 与 OpenCV，并检查关键库能否加载。
+3. 双击 **run.bat**。左键点击互动，按住拖动，右键打开设置、调试面板、记忆、对话或学习菜单。启动时可用 `run.bat --state-dir "D:\PetData"` 指定独立数据目录。
 
-左键单击与它互动，按住拖动以移动。右键可开关动画、打开开发者面板、保存、恢复、重置或退出。面板以推理频率显示五项输出、全部隐藏单元和每个 LTC 神经元在当前输入与状态下的有效时间常数（秒）。退出时自动保存，下次启动匹配权重后接续。程序关闭时不模拟经过的时间。
+## 日常使用
 
-## 推理与行为
-
-每轮输入包含七个环境通道和上一步的五项输出。新会话的隐藏状态为零，五项反馈为 0.5。计时采用单调时钟，日周期采用本地时间。
-
-| 输入 | 归一化和采集 |
+| 操作 | 入口与效果 |
 |---|---|
-| 鼠标活动 | 累计采样指针的移动距离，除以经过秒数和每秒 700 个 Qt 逻辑像素，截断至 0–1 |
-| 键盘活动 | Windows Raw Input 键盘包数除以经过秒数和每秒 14 包，截断至 0–1。按下、释放和重复均可能产生包 |
-| 用户空闲 | GetLastInputInfo 的秒数按 log(1+s)/log(301) 缩放，上限 1 |
-| 主动互动 | 本轮是否完成一次桌宠点击。拖动单独处理 |
-| 前台窗口变化 | 本轮采样的有效前台窗口句柄是否发生变化 |
-| 当前时间 | 一天中时刻的正弦和余弦，分别映射至 0–1 |
-| 自身历史 | 上一轮 Attention、Curiosity、Energy、Mood、Social Drive，各在 0–1 |
+| 开启或暂停感知 | 右键“统一设置”选择显示器、活动/静止采样间隔和排除进程。采集前后检查前台及可见排除应用。默认关闭。 |
+| 调整打扰程度 | “统一设置”可调外向程度、冷却、勿扰、主动交互。网络根据忙碌、拒绝、偏好等上下文选择是否发起邀请。 |
+| 检查记忆 | “长期记忆”可搜索、添加事实、编辑、删除、导出。默认在本地记录活动类别、粗粒度小时习惯和反馈。 |
+| 查看模型状态 | “开发者面板”展示 Attention、Curiosity、Energy、Mood、Social Drive、Boredom、Familiarity、Confidence，以及隐藏状态、有效时间常数、推理延迟、CPU、RSS 与认知用量。 |
+| 对话和提问屏幕 | 默认 offline 提供本地状态摘要。“对话与屏幕理解”可选外部服务。询问屏幕时切换到目标窗口，云端每张图都先展示预览并征求同意。 |
+| 学习个人偏好 | “统一设置”中开启学习后，可右键“个性化学习”表达喜欢、不喜欢或修正行为。点击、拒绝、忽略也有不同的记录方式，忽略的训练权重为零。 |
+| 训练或恢复 | 达到有效样本数后可手动训练；空闲自动训练需要另行开启。候选通过验证才切换。随时可暂停学习或恢复初始权重。 |
+| 更新或回档 | update.bat 创建最新交付版的独立安装。rollback.bat 可选六个历史版本，先备份用户目录，再建立独立的代码和数据目录。[操作说明](ROLLBACK.md) |
 
-LTC 通过三个 ODE 子步积分和可训练的 sigmoid 读出层输出五个行为变量。桌面端再按五维欧氏距离选择最近的表达原型，得到 **Idle、Observe、Curious、Happy、Sleep、Seek Interaction**。这一映射只决定如何把预测画出来。动画刷新和拖动由 Qt 管理。五项数值是可观测的模型行为变量，不代表情感体验或意识。
+### 可选认知服务
 
-调试面板中的局部有效时间常数为 `Cm / (g_leak + Σg_sensory + Σg_recurrent)`，使用与 ncps 积分器相同的门控、掩码和正参数变换。在每个时间步末端估算。固定时间常数对照模型采用 3 秒泄漏更新，GRU 接收 log(1+Δt) 辅助输入。三者均保留循环状态，均使用同样的五维读出和行为解释。
+| 选择 | 环境变量与配置 |
+|---|---|
+| offline | 无须凭据；本地状态与记忆摘要 |
+| ollama | 先在本机安装有对应能力的模型；`OLLAMA_HOST` 默认为 `http://127.0.0.1:11434` |
+| openai | `OPENAI_API_KEY` |
+| compatible | `COMPAT_BASE_URL` 为包含 API 版本的根地址，可选 `COMPAT_API_KEY` |
+| gemini | `GEMINI_API_KEY` |
 
-## 配置与数据
+在 `config/cognition.toml` 设置模型名、超时、冷却和 Token/次数预算。图像请求需要所选模型支持视觉。云端分享检索到的记忆文本也需要单独开启。没有 API Key 时仍可使用本地桌宠。
 
-[默认配置](config/default.toml) 指定权重、架构、隐藏层宽度和两个 Qt 定时器。默认每秒推理一次、每秒绘制约 8 帧，PyTorch 使用一个 CPU 线程。可右键关闭动画，或调大 `animation_ms` 降低指针和窗口采样频率。换用 GRU 或固定 τ RNN 时，同时修改 `kind` 与 `weights`。使用 64 个神经元时先训练相应宽度，再同时修改 `hidden_size` 与权重路径。路径相对配置文件所在目录的上一级解析。
+### 数据与阶段回档
 
-应用只将**一个模型快照**写入 Qt 的本地应用数据目录（Windows 通常为 `%LOCALAPPDATA%\LiquidCompanion\state.sqlite3`）。SQLite 保存权重 SHA-256、隐藏向量与五项反馈。每次保存替换旧快照。右键重置会清除快照并重置当前推理状态。若需隔离测试，运行 `run.bat --state-dir "D:\LiquidPetTest"`。应用不读取键名、键盘内容、窗口标题或屏幕图像，不保存传感器事件，无运行时网络服务。
+默认状态数据库位于 Qt 的 AppLocalDataLocation，Windows 通常为 `%LOCALAPPDATA%\LiquidCompanion\state.sqlite3`。个人候选和已激活权重位于相邻的 `learned-models/`。程序不保存原始截图、任意进程名、窗口标题或具体键入内容。用户自行录入或导出的事实文本由用户控制。关闭记忆或学习可停止对应采集，历史资料可在本地查看。
 
-## 复现实验
+[V0.1–V0.6 版本清单](VERSION_MANIFEST.json) · [变更与分阶段验收](CHANGELOG.md) · [系统架构](ARCHITECTURE.md) · [后续实机验证](ROADMAP.md)
 
-在仓库根目录打开 PowerShell，完成安装后执行：
+## 研究与复现
+
+在仓库根目录执行。常规启动使用随仓库附带的权重；训练脚本会重写对应研究权重，复现训练可使用独立 checkout。
 
 ```powershell
-$env:PYTHONPATH = "src"
+$env:PYTHONPATH = "src;scripts"
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe scripts/train.py
-.\.venv\Scripts\python.exe scripts/experiments.py
-.\.venv\Scripts\python.exe scripts/desktop_profile.py
+.\.venv\Scripts\python.exe scripts/train_vision.py
+.\.venv\Scripts\python.exe scripts/train_social.py
+.\.venv\Scripts\python.exe scripts/social_trials.py
+.\.venv\Scripts\python.exe scripts/personalization.py
+.\.venv\Scripts\python.exe scripts/vision_profile.py
+.\.venv\Scripts\python.exe scripts/stage_profile.py 0.6
 ```
 
-训练命令会替换对应权重及训练曲线。默认训练 LTC、GRU、固定 τ RNN，使用种子 17、29、43。可用 `scripts/train.py --kind ltc --hidden-size 64 --seeds 17` 单独训练。完整 64 单元实验需要先训练三种模型的全部三个种子，再运行 `scripts/experiments.py --hidden-size 64`。实验脚本会更新报告目录。
+Linux 复现可用 Python 3.11 虚拟环境，先从 PyTorch 的 CPU wheel 索引安装 `torch==2.8.0`，再 `python -m pip install -r requirements.txt`。运行研究脚本前设置 `export PYTHONPATH=src:scripts QT_QPA_PLATFORM=offscreen`。全局键盘、前台窗口和系统空闲采集适配 Windows。
 
-Linux 复现使用 Python 3.11 虚拟环境，先从 `https://download.pytorch.org/whl/cpu` 安装 `torch==2.8.0`，再运行 `python -m pip install -r requirements.txt`。设置 `export PYTHONPATH=src QT_QPA_PLATFORM=offscreen` 后使用同样的 Python 入口。Linux 无头桌面用于渲染和生命周期测试，其全局键盘、前台窗口和系统空闲通道为零。
+- [全版本集成验收](reports/integration.md)、[CPU 与内存](reports/resources.md)、[Windows 11 实机清单](reports/windows-acceptance.md)、[已知限制](reports/limitations.md)。
+- [持续学习四组对照及原始 CSV](reports/v06-comparison.md)。三种模拟用户、三个种子、独立测试流，分别衡量接受率、误打扰、遗忘与资源成本。
+- [V0.1 原始三模型研究](reports/experiments.md)。基础网络实验保留 `scripts/train.py`、`scripts/experiments.py` 和九份历史权重。
+- [阶段性配置与数据恢复](ROLLBACK.md)。V0.1 的使用说明可在 `v0.1.0` 标签查看。
 
-- [实验报告、CSV 和图表](reports/experiments.md) 包含历史对照、不等间隔、突变与恢复、快照续推、模型比较和重复运行结果。
-- [完整桌面进程测量](reports/desktop.md) 包含默认配置下的实际内存与 CPU 采样。
-- [测试记录与 Windows 11 实机验收项](reports/validation.md) 区分云端验证和待验证项。
-
-## 项目结构
-
-| 路径 | 职责 |
-|---|---|
-| `config/`、`models/` | 桌面默认配置、已训练权重 |
-| `src/liquidcompanion/features.py`、`sensors.py`、`windows.py` | 采集边界、归一化、Windows 输入适配 |
-| `networks.py`、`runtime.py` | 三种循环网络、单会话推理、SQLite 快照 |
-| `behavior.py`、`character.py`、`desktop.py` | 预测到行为的映射、角色绘制、桌面交互 |
-| `synthetic.py`、`scripts/` | 合成任务、训练和可复现实验 |
-| `tests/`、`reports/` | 自动化验证、原始结果和局限 |
-
-后续模块可以接入采样或状态消费边界。V0.1 的感知、训练和陪伴交互均可在本机完成。
+这些指标描述程序的计算状态和合成任务表现。真实用户的体验与长期泛化需要独立验证。

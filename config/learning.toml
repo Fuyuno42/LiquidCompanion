@@ -1,0 +1,9 @@
+learning = false
+idle_learning = false
+idle_seconds = 300
+replay_capacity = 512
+minimum_samples = 24
+batch_size = 12
+updates = 32
+learning_rate = 0.009
+retention_tolerance = 0.012

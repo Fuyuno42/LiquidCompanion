@@ -1,19 +1,27 @@
 """Vector character in logical Qt pixels, drawn entirely with local primitives."""
+
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 
-COLORS = {"Idle": "#a3d7cc", "Observe": "#a4cfe0", "Curious": "#b6b9e4",
-          "Happy": "#ffc397", "Sleep": "#afbcd4", "Seek Interaction": "#f2b7ca"}
+COLORS = {
+    "Idle": "#a3d7cc",
+    "Observe": "#a4cfe0",
+    "Curious": "#b6b9e4",
+    "Happy": "#ffc397",
+    "Sleep": "#afbcd4",
+    "Seek Interaction": "#f2b7ca",
+}
 
 
 def draw_character(widget, behavior, phase):
     p = QPainter(widget)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     ink = QColor("#273a42")
-    outline = QPen(ink, 2.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                   Qt.PenJoinStyle.RoundJoin)
+    outline = QPen(
+        ink, 2.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin
+    )
     wave = math.sin(phase)
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor(32, 47, 49, 34))
@@ -24,7 +32,7 @@ def draw_character(widget, behavior, phase):
     elif behavior == "Curious":
         p.rotate(-7 + 3 * wave)
     elif behavior == "Sleep":
-        p.scale(1.04, .81 + .02 * wave)
+        p.scale(1.04, 0.81 + 0.02 * wave)
     else:
         p.translate(0, 2 * wave)
     p.setPen(outline)
@@ -59,6 +67,9 @@ def draw_character(widget, behavior, phase):
     for x in (-31, 23):
         p.drawEllipse(QRectF(x, -13, 9, 4))
     p.setPen(outline)
+    if behavior == "Happy":
+        for x in (-58, 54):
+            p.drawLine(QPointF(x, -30), QPointF(x + 3, -33 - 3 * wave))
     if behavior == "Seek Interaction":
         p.drawLine(QPointF(44, -7), QPointF(59, -20 + wave * 5))
     elif behavior == "Sleep":

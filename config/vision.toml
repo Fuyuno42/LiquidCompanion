@@ -1,0 +1,5 @@
+vision = false
+monitor = 1
+fast_s = 1.0
+slow_s = 6.0
+excluded = ["keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe", "credentialuibroker.exe"]
