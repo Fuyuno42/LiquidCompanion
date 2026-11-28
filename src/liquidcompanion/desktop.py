@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QLabel, QMenu, QMessageBox
 from .character import draw_character
 from .features import ENV, TRAITS, normalize
 from .social import Social
+from .memory import Memory
+from .memory_ui import MemoryDialog
 from .sensors import Sampler
 
 
@@ -68,6 +70,9 @@ class Pet(QWidget):
         for key in self.options:
             self.options[key] = store.preferences.get(key, self.options[key])
         self.vision = Perception(self.options, self.system.window_info if self.system else lambda: None)
+        self.memory = Memory(store.db)
+        self.memory_enabled = store.preferences.get("memory", True)
+        self.memory_dialog = MemoryDialog(self.memory, self)
         self.social = Social(store.preferences)
         self.panel = DebugPanel(self)
         self.panel.context = QLabel()
@@ -106,6 +111,13 @@ class Pet(QWidget):
                            clock.hour + clock.minute / 60 + clock.second / 3600)
         fused = scene.fuse(values)
         context = self.social.context(fused, scene.label, self.seconds, sample.interactions)
+        if self.memory_enabled:
+            wall = time.time()
+            pref, familiar, routine = self.memory.signals(scene.label, wall)
+            context[4], context[3] = pref, max(context[3], familiar)
+            context[0] = max(context[0], max(0., routine - .5))
+            app = self.vision.window[1] if self.vision.window else ""
+            self.memory.observe(scene.label, app, context[0], wall)
         output = self.brain.step(fused, self.seconds, context)
         if self.social.decide(output, now):
             self.bubble.show()
@@ -136,9 +148,14 @@ class Pet(QWidget):
         if event.button() == Qt.MouseButton.LeftButton and self.drag_start is not None:
             if not self.dragged:
                 self.sampler.activity.interactions += 1
-                self.social.respond(True)
+                self.respond(True)
                 self.bubble.hide()
             self.drag_start = None
+
+    def respond(self, accepted):
+        self.social.respond(accepted)
+        if self.memory_enabled:
+            self.memory.feedback(self.vision.scene.label, accepted, time.time())
 
     def toggle_panel(self):
         self.panel.refresh(self.brain, self.seconds)
@@ -161,6 +178,7 @@ class Pet(QWidget):
         dnd = menu.addAction("勿扰模式")
         dnd.setCheckable(True)
         dnd.setChecked(self.social.dnd)
+        memories = menu.addAction("长期记忆")
         reject = menu.addAction("暂时不互动")
         debug = menu.addAction("开发者面板")
         save = menu.addAction("保存当前状态")
@@ -181,8 +199,11 @@ class Pet(QWidget):
                 self.store.preferences.set("dnd", self.social.dnd)
                 self.bubble.hide()
             elif action == reject:
-                self.social.respond(False)
+                self.respond(False)
                 self.bubble.hide()
+            elif action == memories:
+                self.memory_dialog.refresh()
+                self.memory_dialog.show()
             elif action == debug:
                 self.toggle_panel()
             elif action == save:

@@ -7,6 +7,10 @@ from pathlib import Path
 MIGRATIONS = (
     ("CREATE TABLE preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL)",),
     ("CREATE TABLE model_checkpoint (model TEXT PRIMARY KEY, payload TEXT NOT NULL)",),
+    ("CREATE TABLE memory (kind TEXT, key TEXT, text TEXT NOT NULL, value REAL NOT NULL, "
+     "importance REAL NOT NULL, count INTEGER NOT NULL, updated REAL NOT NULL, "
+     "archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind,key))",
+     "CREATE INDEX memory_age ON memory(kind,archived,updated)"),
 )
 
 
