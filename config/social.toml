@@ -1,0 +1,4 @@
+outgoing = 0.55
+proactive = true
+cooldown_s = 600
+dnd = false

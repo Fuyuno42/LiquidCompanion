@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 
 from .behavior import choose
-from .features import ENV
+from .features import CONTEXT, ENV, NEUTRAL
 from .networks import load_network
 
 
@@ -26,14 +26,18 @@ class Brain:
 
     @property
     def behavior(self):
-        return choose(self.output[0].tolist())
+        return choose(self.output[0, :5].tolist())
 
     @torch.inference_mode()
-    def step(self, environment, seconds):
+    def step(self, environment, seconds, context=NEUTRAL):
         if not math.isfinite(seconds) or seconds <= 0:
             raise ValueError("Elapsed seconds must be finite and positive")
         if len(environment) != len(ENV) or not all(0 <= x <= 1 for x in environment):
             raise ValueError("Expected seven normalized environmental features")
+        if self.network.outputs == 8:
+            if len(context) != len(CONTEXT) or not all(0 <= x <= 1 for x in context):
+                raise ValueError("Invalid interaction context")
+            environment = [*environment, *context]
         inputs = torch.cat((torch.tensor([environment], dtype=torch.float32), self.output), -1)
         self.output, self.hidden = self.network(inputs, self.hidden, torch.tensor([[seconds]]))
         self.inputs = inputs
@@ -61,12 +65,17 @@ class StateStore:
     def save(self, brain):
         data = [brain.hidden.tolist(), brain.output.tolist()]
         with self.db:
+            self.db.execute("INSERT OR REPLACE INTO model_checkpoint SELECT model,payload "
+                            "FROM checkpoint WHERE model != ?", (brain.identity,))
             self.db.execute("INSERT OR REPLACE INTO checkpoint VALUES (1, ?, ?)",
                             (brain.identity, json.dumps(data, allow_nan=False)))
 
     def restore(self, brain):
         row = self.db.execute("SELECT payload FROM checkpoint WHERE id=1 AND model=?",
                               (brain.identity,)).fetchone()
+        if row is None:
+            row = self.db.execute("SELECT payload FROM model_checkpoint WHERE model=?",
+                                  (brain.identity,)).fetchone()
         if row is None:
             return False
         h, y = (torch.tensor(item, dtype=torch.float32) for item in json.loads(row[0]))
@@ -79,6 +88,7 @@ class StateStore:
     def clear(self):
         with self.db:
             self.db.execute("DELETE FROM checkpoint")
+            self.db.execute("DELETE FROM model_checkpoint")
 
     def close(self):
         self.db.close()

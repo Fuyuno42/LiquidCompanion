@@ -1,7 +1,7 @@
 [model]
 kind = "ltc"
 hidden_size = 32
-weights = "models/ltc-32-17.pt"
+weights = "models/ltc-social-v03.pt"
 
 [desktop]
 inference_ms = 1000

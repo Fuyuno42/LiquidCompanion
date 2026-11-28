@@ -59,6 +59,9 @@ def draw_character(widget, behavior, phase):
     for x in (-31, 23):
         p.drawEllipse(QRectF(x, -13, 9, 4))
     p.setPen(outline)
+    if behavior == "Happy":
+        for x in (-58, 54):
+            p.drawLine(QPointF(x, -30), QPointF(x + 3, -33 - 3 * wave))
     if behavior == "Seek Interaction":
         p.drawLine(QPointF(44, -7), QPointF(59, -20 + wave * 5))
     elif behavior == "Sleep":

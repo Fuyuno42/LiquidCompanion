@@ -6,6 +6,7 @@ from pathlib import Path
 
 MIGRATIONS = (
     ("CREATE TABLE preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL)",),
+    ("CREATE TABLE model_checkpoint (model TEXT PRIMARY KEY, payload TEXT NOT NULL)",),
 )
 
 

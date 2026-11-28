@@ -4,6 +4,9 @@ from dataclasses import dataclass
 
 STATES = ("Attention", "Curiosity", "Energy", "Mood", "Social Drive")
 ENV = ("mouse", "keyboard", "idle", "interaction", "window", "clock_sin", "clock_cos")
+TRAITS = STATES + ("Boredom", "Familiarity", "Confidence")
+CONTEXT = ("busy", "outgoing", "rejection", "familiar", "preference", "insight")
+NEUTRAL = (.0, .5, 0., .0, .5, .5)
 INPUT_SIZE = len(ENV) + len(STATES)
 
 

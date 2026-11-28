@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QLabel, QMenu, QMessageBox
                                QPlainTextEdit, QVBoxLayout, QWidget)
 
 from .character import draw_character
-from .features import ENV, STATES, normalize
+from .features import ENV, TRAITS, normalize
+from .social import Social
 from .sensors import Sampler
 
 
@@ -32,7 +33,7 @@ class DebugPanel(QDialog):
         self.scores.setText("  ·  ".join((brain.network.kind.upper(), brain.behavior,
                                           f"Δt {seconds:.2f} s")) + "\n" +
                             "\n".join(f"{label}    {value:.3f}" for label, value in
-                                      zip(STATES, brain.output[0].tolist())))
+                                      zip(TRAITS, brain.output[0].tolist())))
         def rows(vector):
             values = vector[0].tolist()
             return "\n".join("  ".join(f"{v: .3f}" for v in values[i:i + 8])
@@ -67,9 +68,13 @@ class Pet(QWidget):
         for key in self.options:
             self.options[key] = store.preferences.get(key, self.options[key])
         self.vision = Perception(self.options, self.system.window_info if self.system else lambda: None)
+        self.social = Social(store.preferences)
         self.panel = DebugPanel(self)
         self.panel.context = QLabel()
         self.panel.layout().addWidget(self.panel.context)
+        self.bubble = QLabel("休息一下？", self)
+        self.bubble.setStyleSheet("background:#fff5dc;color:#352e28;border-radius:6px;padding:2px")
+        self.bubble.hide()
         self.drag_start = None
         self.dragged = False
         self.animate = True
@@ -99,7 +104,13 @@ class Pet(QWidget):
         scene = self.vision.poll(now, sample.idle_seconds)
         values = normalize(sample, self.seconds,
                            clock.hour + clock.minute / 60 + clock.second / 3600)
-        self.brain.step(scene.fuse(values), self.seconds)
+        fused = scene.fuse(values)
+        context = self.social.context(fused, scene.label, self.seconds, sample.interactions)
+        output = self.brain.step(fused, self.seconds, context)
+        if self.social.decide(output, now):
+            self.bubble.show()
+        if now >= self.social.until:
+            self.bubble.hide()
         self.panel.context.setText(f"活动 {scene.label} · 置信度 {scene.confidence:.2f} · 画面变化 {scene.change:.2f}")
         if self.panel.isVisible():
             self.panel.refresh(self.brain, self.seconds)
@@ -125,6 +136,8 @@ class Pet(QWidget):
         if event.button() == Qt.MouseButton.LeftButton and self.drag_start is not None:
             if not self.dragged:
                 self.sampler.activity.interactions += 1
+                self.social.respond(True)
+                self.bubble.hide()
             self.drag_start = None
 
     def toggle_panel(self):
@@ -145,6 +158,10 @@ class Pet(QWidget):
         vision = menu.addAction("本地屏幕感知")
         vision.setCheckable(True)
         vision.setChecked(self.options["vision"])
+        dnd = menu.addAction("勿扰模式")
+        dnd.setCheckable(True)
+        dnd.setChecked(self.social.dnd)
+        reject = menu.addAction("暂时不互动")
         debug = menu.addAction("开发者面板")
         save = menu.addAction("保存当前状态")
         restore = menu.addAction("恢复已保存状态")
@@ -159,6 +176,13 @@ class Pet(QWidget):
                 self.options["vision"] = vision.isChecked()
                 self.store.preferences.set("vision", vision.isChecked())
                 self.vision.clear()
+            elif action == dnd:
+                self.social.dnd = dnd.isChecked()
+                self.store.preferences.set("dnd", self.social.dnd)
+                self.bubble.hide()
+            elif action == reject:
+                self.social.respond(False)
+                self.bubble.hide()
             elif action == debug:
                 self.toggle_panel()
             elif action == save:

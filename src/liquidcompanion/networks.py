@@ -13,22 +13,23 @@ KINDS = ("ltc", "gru", "fixed")
 
 
 class Network(nn.Module):
-    def __init__(self, kind="ltc", hidden_size=32):
+    def __init__(self, kind="ltc", hidden_size=32, input_size=INPUT_SIZE, outputs=len(STATES)):
         super().__init__()
+        self.outputs = outputs
         self.kind = kind
         self.hidden_size = hidden_size
         if kind == "ltc":
-            self.cell = LTCCell(FullyConnected(hidden_size), INPUT_SIZE,
+            self.cell = LTCCell(FullyConnected(hidden_size), input_size,
                                 input_mapping="identity", output_mapping="identity",
                                 ode_unfolds=3, implicit_param_constraints=True)
         elif kind == "gru":
             # Conventional GRU with elapsed seconds as an extra covariate.
-            self.cell = nn.GRUCell(INPUT_SIZE + 1, hidden_size)
+            self.cell = nn.GRUCell(input_size + 1, hidden_size)
         elif kind == "fixed":
-            self.cell = nn.RNNCell(INPUT_SIZE, hidden_size)
+            self.cell = nn.RNNCell(input_size, hidden_size)
         else:
             raise ValueError(f"Unknown network: {kind}")
-        self.readout = nn.Linear(hidden_size, len(STATES))
+        self.readout = nn.Linear(hidden_size, outputs)
 
     def forward(self, inputs, hidden, seconds):
         if self.kind == "ltc":
@@ -42,7 +43,7 @@ class Network(nn.Module):
 
     def initial(self, batch=1):
         return (self.readout.weight.new_zeros(batch, self.hidden_size),
-                self.readout.weight.new_full((batch, len(STATES)), .5))
+                self.readout.weight.new_full((batch, self.outputs), .5))
 
     def rollout(self, environment, intervals):
         hidden, previous = self.initial(len(environment))
@@ -68,8 +69,9 @@ class Network(nn.Module):
 
 def load_network(path: Path | BinaryIO) -> Network:
     saved = torch.load(path, map_location="cpu", weights_only=True)
-    if saved["format"] != 1:
+    if saved["format"] not in (1, 2):
         raise ValueError("Unsupported model format")
-    net = Network(saved["kind"], saved["hidden_size"])
+    net = Network(saved["kind"], saved["hidden_size"], saved.get("input_size", INPUT_SIZE),
+                  saved.get("outputs", len(STATES)))
     net.load_state_dict(saved["weights"])
     return net.eval()
