@@ -20,7 +20,7 @@ MODEL = Path(__file__).resolve().parents[2] / "models/vision-v02.npz"
 
 
 def descriptor(frame):
-    small = cv2.resize(frame[:, :, :3], (96, 64), interpolation=cv2.INTER_AREA)
+    small = cv2.resize(frame, (96, 64), interpolation=cv2.INTER_AREA)[:, :, :3]
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
     channels = [gray, hsv[:, :, 1], cv2.Canny(gray, 40, 120)]
@@ -61,9 +61,9 @@ class Encoder:
         hint = APP_HINTS.get(app.lower())
         if hint and (label == "unknown" or label == hint):
             label, confidence = hint, max(confidence, 0.65)
-        if idle >= 180:
-            label, confidence = "idle", 1.0
         change = 0.0 if last is None else float(cv2.absdiff(last, gray).mean() / 255)
+        if idle >= 180 and change < .035 and label not in ("video", "game"):
+            label, confidence = "idle", 1.0
         return Scene(label, confidence, change, float(vector[48:].mean())), gray
 
 

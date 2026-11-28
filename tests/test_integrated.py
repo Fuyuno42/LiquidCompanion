@@ -74,6 +74,8 @@ def test_vision_memory_cognition_feedback_path(app, tmp_path, monkeypatch):
         vision=True, provider="compatible", share_memory=True, learning=True, proactive=False
     )
     pet.apply_options(options)
+    if pet.sampler.system:
+        monkeypatch.setattr(pet.sampler.system, "idle_seconds", lambda: 0.)
     pet.vision.foreground = lambda: (3, "code.exe")
     pet.vision.sensitive_visible = lambda _: False
     monkeypatch.setattr(

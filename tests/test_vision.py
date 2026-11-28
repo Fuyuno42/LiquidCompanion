@@ -56,3 +56,13 @@ def test_visible_sensitive_window_blocks_even_when_foreground_changes():
     p = Perception(options, lambda: (1, "editor.exe"), source, lambda names: next(blocked))
     assert p.capture() is None and source.calls == 0
     assert p.capture() is None and source.calls == 1 and p.last is None
+
+
+def test_passive_video_and_idle_conditions():
+    rng = np.random.default_rng(82)
+    enc = Encoder()
+    still = frame("coding", rng)
+    _, previous = enc.analyze(still, None, "code.exe", 0.)
+    assert enc.analyze(still, previous, "code.exe", 240.)[0].label == "idle"
+    video = frame("video", rng)
+    assert enc.analyze(video, previous, "vlc.exe", 240.)[0].label == "video"
