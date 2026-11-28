@@ -144,6 +144,40 @@
       "linux_pytest_count": 34,
       "windows_11": "physical_acceptance_pending",
       "report": "reports/v0.5.md"
+    },
+    "v0.6.0": {
+      "commit": "98cf7ae61b71268738ab6328e692a03eb55ec9d8",
+      "default_weights": "models/ltc-social-v03.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/gru-social-v03.pt": "dd649c9bbfcce55998b0c92947aeae20584b011b410454c2940fb79d0baaa889",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd",
+        "models/ltc-social-v03.pt": "2de601dfcf538a58871d481a37cec8d85611a9d1784c7d4cc2d22268a738b879",
+        "models/research/gru-v06-balanced-741.pt": "5f87977d1f8b70c82db17f403b39d7a3a1368e72516b6442d0c5c96fd78d3c54",
+        "models/research/ltc-v06-balanced-741.pt": "78b5a3dd96c16230fde477db6d8159f24eb33feb3b9fc21807b17b1139e38fc1",
+        "models/vision-v02.npz": "424b6ebcd1b38deecdcd7522f9b865e205d7ae9284c62ffd5a6f3f3ae80beafe"
+      },
+      "config_version": "v0.6.0",
+      "config_tree": "ef05688ca3c1d30d8d940a05ef4a3aa9deb7f240",
+      "config_files_sha256": {
+        "config/cognition.toml": "186ef716d0b480fbc22da916508227d4b48fcbaf8c70cf464018e4273ec95456",
+        "config/default.toml": "6ced2fc0ec4bde7f54296be6f3bb214f85a0cf2b74e5c40061b978de46bd4189",
+        "config/learning.toml": "18413f046946d138abbd9243faeafa2f5c7a0975f5c3b385f8be3eef5d235706",
+        "config/social.toml": "612b2ba54c3f92a9a99564e0604f9aa5a2d9ef0d193f850699f4e41314ae58c2",
+        "config/vision.toml": "358c98dfb1a94c8bed630ec9c6b329c0f9fd4a5f4ce9209df533fde4a438c9ef"
+      },
+      "database_user_version": 5,
+      "acceptance": "automated_passed",
+      "linux_pytest_count": 43,
+      "windows_11": "physical_acceptance_pending",
+      "report": "reports/v0.6.md"
     }
   }
 }

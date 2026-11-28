@@ -16,3 +16,7 @@
 Windows 预检发现“编程”夹具继承了托管桌面的真实空闲时间。复现后隔离了该输入，并增加长时间无键鼠输入时被动视频识别的回归测试。阶段数据与实际运行环境分别见 [模型对照](v06-comparison.md)、[资源报告](resources.md)、[Windows 11 实机项目](windows-acceptance.md) 与 [限制](limitations.md)。
 
 修复后 Windows Server 2022 原生 Qt 预检实际通过 install.bat、run.bat --help 及全部 43 项 pytest（17.93 秒）。[CI 执行记录](https://github.com/Fuyuno42/LiquidCompanion/actions/runs/46114691094)
+
+在 Linux 无头环境中，使用包含两条合成记忆的 V0.6 数据库，实际检出全部六个发布标签。每个标签使用独立代码目录、数据库和 Qt 事件循环，启动、推理、退出保存均成功。六份全量备份保有原记忆，隔离数据库的 user_version 依次为 0–5。原始数据目录未被回档修改。[六次真实检出的结果](rollback-trials.csv)
+
+复现运行 `python scripts/version_manifest.py --check` 和 `python scripts/rollback_trials.py`。PR 的 Windows 工作流还对六个发布标签分别安装并运行其自带测试，PR 头额外验证清单并启动六个隔离回档。
