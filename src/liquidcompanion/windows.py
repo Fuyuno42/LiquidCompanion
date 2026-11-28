@@ -34,6 +34,7 @@ class WindowsActivity(QAbstractNativeEventFilter):
         user = C.WinDLL("user32", use_last_error=True)
         kernel = C.WinDLL("kernel32", use_last_error=True)
         self.foreground = api(user, "GetForegroundWindow", W.HWND)
+        self.window_pid = api(user, "GetWindowThreadProcessId", W.DWORD, W.HWND, C.POINTER(W.DWORD))
         self.last_input = api(user, "GetLastInputInfo", W.BOOL, C.POINTER(LastInput))
         self.ticks = api(kernel, "GetTickCount", W.DWORD)
         self.read_header = api(user, "GetRawInputData", W.UINT, W.HANDLE, W.UINT,
@@ -49,6 +50,18 @@ class WindowsActivity(QAbstractNativeEventFilter):
 
     def close(self):
         self._register_device(1, None)  # RIDEV_REMOVE
+
+    def window_info(self):
+        import psutil
+        hwnd = self.foreground()
+        if not hwnd:
+            return None
+        pid = W.DWORD()
+        self.window_pid(hwnd, C.byref(pid))
+        try:
+            return hwnd, psutil.Process(pid.value).name().lower()
+        except (psutil.Error, OSError):
+            return None
 
     def idle_seconds(self):
         info = LastInput(C.sizeof(LastInput), 0)

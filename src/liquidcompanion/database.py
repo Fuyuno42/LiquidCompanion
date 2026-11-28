@@ -1,0 +1,52 @@
+"""Forward-only, transactional migrations. Preserve one consistent backup before each upgrade."""
+import json
+import sqlite3
+import uuid
+from pathlib import Path
+
+MIGRATIONS = (
+    ("CREATE TABLE preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL)",),
+)
+
+
+def backup(db, destination):
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(destination) as copy:
+        db.backup(copy)
+    copy.close()
+
+
+def migrate(db, path):
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version > len(MIGRATIONS):
+        raise ValueError("Database belongs to a newer version. Use rollback.bat.")
+    if version == len(MIGRATIONS):
+        return
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
+        backup(db, path.parent / "backups" / f"schema-{version}-{uuid.uuid4().hex}.sqlite3")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        for index, statements in enumerate(MIGRATIONS[version:], start=version + 1):
+            for sql in statements:
+                db.execute(sql)
+            db.execute(f"PRAGMA user_version={index}")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+class Preferences:
+    def __init__(self, db):
+        self.db = db
+
+    def get(self, name, default=None):
+        row = self.db.execute("SELECT value FROM preferences WHERE name=?", (name,)).fetchone()
+        return json.loads(row[0]) if row else default
+
+    def set(self, name, value):
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO preferences VALUES (?,?)",
+                            (name, json.dumps(value, allow_nan=False)))

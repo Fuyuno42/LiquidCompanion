@@ -50,6 +50,10 @@ class StateStore:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
+        from .database import migrate, Preferences
+        self.path = path
+        migrate(self.db, path)
+        self.preferences = Preferences(self.db)
         with self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS checkpoint "
                             "(id INTEGER PRIMARY KEY CHECK(id=1), model TEXT, payload TEXT)")

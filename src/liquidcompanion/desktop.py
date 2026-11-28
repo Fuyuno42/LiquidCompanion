@@ -2,6 +2,8 @@ import math
 import sqlite3
 import sys
 import time
+import tomllib
+from pathlib import Path
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer
@@ -59,7 +61,15 @@ class Pet(QWidget):
             self.system = WindowsActivity(int(self.winId()), self.sampler)
             self.sampler.system = self.system
             QApplication.instance().installNativeEventFilter(self.system)
+        from .vision import Perception
+        with (Path(__file__).resolve().parents[2] / "config/vision.toml").open("rb") as f:
+            self.options = tomllib.load(f)
+        for key in self.options:
+            self.options[key] = store.preferences.get(key, self.options[key])
+        self.vision = Perception(self.options, self.system.window_info if self.system else lambda: None)
         self.panel = DebugPanel(self)
+        self.panel.context = QLabel()
+        self.panel.layout().addWidget(self.panel.context)
         self.drag_start = None
         self.dragged = False
         self.animate = True
@@ -85,9 +95,12 @@ class Pet(QWidget):
         self.seconds = max(now - self.last, 1e-6)
         self.last = now
         clock = datetime.now()
-        values = normalize(self.sampler.take(), self.seconds,
+        sample = self.sampler.take()
+        scene = self.vision.poll(now, sample.idle_seconds)
+        values = normalize(sample, self.seconds,
                            clock.hour + clock.minute / 60 + clock.second / 3600)
-        self.brain.step(values, self.seconds)
+        self.brain.step(scene.fuse(values), self.seconds)
+        self.panel.context.setText(f"活动 {scene.label} · 置信度 {scene.confidence:.2f} · 画面变化 {scene.change:.2f}")
         if self.panel.isVisible():
             self.panel.refresh(self.brain, self.seconds)
         self.update()
@@ -129,6 +142,9 @@ class Pet(QWidget):
         animate = menu.addAction("角色动画")
         animate.setCheckable(True)
         animate.setChecked(self.animate)
+        vision = menu.addAction("本地屏幕感知")
+        vision.setCheckable(True)
+        vision.setChecked(self.options["vision"])
         debug = menu.addAction("开发者面板")
         save = menu.addAction("保存当前状态")
         restore = menu.addAction("恢复已保存状态")
@@ -139,6 +155,10 @@ class Pet(QWidget):
         try:
             if action == animate:
                 self.animate = animate.isChecked()
+            elif action == vision:
+                self.options["vision"] = vision.isChecked()
+                self.store.preferences.set("vision", vision.isChecked())
+                self.vision.clear()
             elif action == debug:
                 self.toggle_panel()
             elif action == save:
