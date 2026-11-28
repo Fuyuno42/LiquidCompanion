@@ -15,10 +15,11 @@ jobs:
         with:
           python-version: '3.11'
           architecture: x64
-      - name: Install CPU dependencies
+      - name: Exercise Windows installer and launcher
+        shell: cmd
         run: |
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m pip install -r requirements.txt
+          call install.bat <nul
+          if errorlevel 1 exit /b 1
+          call run.bat --help <nul
       - name: Run model, Win32 adapter and Qt tests
-        run: python -m pytest -q
+        run: .\.venv\Scripts\python.exe -m pytest -q
