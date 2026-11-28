@@ -106,6 +106,20 @@ def run(arm, profile, seed):
             )
         )
         prior = budget
+    if arm.startswith("incremental") and profile == "balanced" and seed == 741:
+        folder = ROOT / "models/research"
+        folder.mkdir(exist_ok=True)
+        torch.save(
+            dict(
+                format=2,
+                kind=kind,
+                hidden_size=32,
+                input_size=21,
+                outputs=8,
+                weights=net.state_dict(),
+            ),
+            folder / f"{kind}-v06-balanced-741.pt",
+        )
     return rows
 
 
@@ -123,8 +137,33 @@ def main():
         writer = csv.DictWriter(f, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained")
+    for arm in ARMS:
+        for ax, key, title in zip(
+            axes, ("accuracy", "false_interrupt"), ("Decision accuracy", "False interruption rate")
+        ):
+            budgets = (0, 24, 48, 96)
+            values = [
+                statistics.mean(r[key] for r in rows if r["arm"] == arm and r["feedback"] == b)
+                for b in budgets
+            ]
+            ax.plot(budgets, values, marker="o", label=arm)
+            ax.set(title=title, xlabel="Feedback observations", xticks=budgets)
+            ax.grid(axis="y", alpha=0.2)
+    axes[0].legend(fontsize=8)
+    fig.savefig(out / "v06-adaptation.png", dpi=150)
+    plt.close(fig)
     lines = [
         "# V0.6 持续学习对照",
+        "",
+        "![四种方法随反馈预算变化的决策准确率与误打扰率](v06-adaptation.png)",
+        "",
+        "可复现示例权重保存在 models/research/（balanced，种子 741）。桌面默认加载未个性化的稳定权重。",
         "",
         "四组使用相同的三类模拟用户、三个种子、反馈预算 0/24/48/96。训练和测试流使用不相交种子。"
         "每个测试流 480 步。预测任务为发起或暂缓邀请，用同一八维读出评分。"

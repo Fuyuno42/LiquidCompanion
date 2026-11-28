@@ -2,7 +2,7 @@ name: Windows desktop tests
 on:
   pull_request:
   push:
-    branches: [main, feat/continuous-v02-v06]
+    branches: [main]
 permissions:
   contents: read
 jobs:

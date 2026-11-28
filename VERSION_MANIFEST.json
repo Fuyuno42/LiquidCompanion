@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "hash_algorithm": "SHA-256 for file bytes; Git object IDs for commits/trees",
+  "versions": {
+    "v0.1.0": {
+      "commit": "0ca4431df5c9d39e48583c60883c3910a17c6f36",
+      "default_weights": "models/ltc-32-17.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd"
+      },
+      "config_version": "v0.1.0",
+      "config_tree": "c02e72da3e6fbc0a360d6a354cde69e65a38ef0b",
+      "config_files_sha256": {
+        "config/default.toml": "d50ca7e01ecb81c54a87a7ffba79ca6de4c8c5c63f0e89d3171d8d26515d7129"
+      },
+      "database_user_version": 0,
+      "acceptance": "user_accepted_v0.1",
+      "linux_pytest_count": 22,
+      "windows_11": "user_accepted",
+      "report": "reports/validation.md"
+    },
+    "v0.2.0": {
+      "commit": "86d823633d140e4ded891481bfe12d84d20b3f0d",
+      "default_weights": "models/ltc-32-17.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd",
+        "models/vision-v02.npz": "424b6ebcd1b38deecdcd7522f9b865e205d7ae9284c62ffd5a6f3f3ae80beafe"
+      },
+      "config_version": "v0.2.0",
+      "config_tree": "fddd43674facffd58a8ff78fecf2fa6f7345ec29",
+      "config_files_sha256": {
+        "config/default.toml": "d50ca7e01ecb81c54a87a7ffba79ca6de4c8c5c63f0e89d3171d8d26515d7129",
+        "config/vision.toml": "358c98dfb1a94c8bed630ec9c6b329c0f9fd4a5f4ce9209df533fde4a438c9ef"
+      },
+      "database_user_version": 1,
+      "acceptance": "automated_passed",
+      "linux_pytest_count": 24,
+      "windows_11": "physical_acceptance_pending",
+      "report": "reports/v0.2.md"
+    },
+    "v0.3.0": {
+      "commit": "73fb16da143f5eabd9ac315856bf7fd22f3354c3",
+      "default_weights": "models/ltc-social-v03.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/gru-social-v03.pt": "dd649c9bbfcce55998b0c92947aeae20584b011b410454c2940fb79d0baaa889",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd",
+        "models/ltc-social-v03.pt": "2de601dfcf538a58871d481a37cec8d85611a9d1784c7d4cc2d22268a738b879",
+        "models/vision-v02.npz": "424b6ebcd1b38deecdcd7522f9b865e205d7ae9284c62ffd5a6f3f3ae80beafe"
+      },
+      "config_version": "v0.3.0",
+      "config_tree": "aa14fb83ded33c8d760372334573b28ba62a2cb5",
+      "config_files_sha256": {
+        "config/default.toml": "6ced2fc0ec4bde7f54296be6f3bb214f85a0cf2b74e5c40061b978de46bd4189",
+        "config/social.toml": "612b2ba54c3f92a9a99564e0604f9aa5a2d9ef0d193f850699f4e41314ae58c2",
+        "config/vision.toml": "358c98dfb1a94c8bed630ec9c6b329c0f9fd4a5f4ce9209df533fde4a438c9ef"
+      },
+      "database_user_version": 2,
+      "acceptance": "automated_passed",
+      "linux_pytest_count": 26,
+      "windows_11": "physical_acceptance_pending",
+      "report": "reports/v0.3.md"
+    },
+    "v0.4.0": {
+      "commit": "12728cd5bf2ad5a9851c1f95ab2227926addccb8",
+      "default_weights": "models/ltc-social-v03.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/gru-social-v03.pt": "dd649c9bbfcce55998b0c92947aeae20584b011b410454c2940fb79d0baaa889",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd",
+        "models/ltc-social-v03.pt": "2de601dfcf538a58871d481a37cec8d85611a9d1784c7d4cc2d22268a738b879",
+        "models/vision-v02.npz": "424b6ebcd1b38deecdcd7522f9b865e205d7ae9284c62ffd5a6f3f3ae80beafe"
+      },
+      "config_version": "v0.4.0",
+      "config_tree": "aa14fb83ded33c8d760372334573b28ba62a2cb5",
+      "config_files_sha256": {
+        "config/default.toml": "6ced2fc0ec4bde7f54296be6f3bb214f85a0cf2b74e5c40061b978de46bd4189",
+        "config/social.toml": "612b2ba54c3f92a9a99564e0604f9aa5a2d9ef0d193f850699f4e41314ae58c2",
+        "config/vision.toml": "358c98dfb1a94c8bed630ec9c6b329c0f9fd4a5f4ce9209df533fde4a438c9ef"
+      },
+      "database_user_version": 3,
+      "acceptance": "automated_passed",
+      "linux_pytest_count": 28,
+      "windows_11": "physical_acceptance_pending",
+      "report": "reports/v0.4.md"
+    },
+    "v0.5.0": {
+      "commit": "b064a96e3138cacc4aa6e97d9735db5272e2181c",
+      "default_weights": "models/ltc-social-v03.pt",
+      "model_weights_sha256": {
+        "models/fixed-32-17.pt": "859e820691ecb7d02204197f57b1aa0009fec3f2018806a110c49ccf6db548cd",
+        "models/fixed-32-29.pt": "63d7b9b05cd26c051c0301805e110360bf5f5551485c25ef31b037053cb1b9cd",
+        "models/fixed-32-43.pt": "a67c8e40d4ce8ddca7edf50fcf81bfb13a5d04b8903d84d4ed58ed989ff189d6",
+        "models/gru-32-17.pt": "f9ee969bd8cf15e86176256bc9f7f9ee8400023fedbb63257e34aa5b679a750e",
+        "models/gru-32-29.pt": "2a1886f9d95933afdff1bec5b98bb476114eb726e071f8078a03c1f56f760e19",
+        "models/gru-32-43.pt": "c27eb7f3edc07fdc178fa3c48fe5e22716cf1a37f07203355310b0b17bc3f9e1",
+        "models/gru-social-v03.pt": "dd649c9bbfcce55998b0c92947aeae20584b011b410454c2940fb79d0baaa889",
+        "models/ltc-32-17.pt": "cea1d3a8aa8f87d2d63f975996d5db321e117e2341e70ba57a196d03da1a3d46",
+        "models/ltc-32-29.pt": "c8ec2477912c5f3a5c6be728ce78b3893ab920d9fdd4f9c31fb49a1b9bf89387",
+        "models/ltc-32-43.pt": "1c42118cb775cac9d4c14916a0d18a3cd813b6097af20770cf9709e13a5389bd",
+        "models/ltc-social-v03.pt": "2de601dfcf538a58871d481a37cec8d85611a9d1784c7d4cc2d22268a738b879",
+        "models/vision-v02.npz": "424b6ebcd1b38deecdcd7522f9b865e205d7ae9284c62ffd5a6f3f3ae80beafe"
+      },
+      "config_version": "v0.5.0",
+      "config_tree": "e286114f99331633b502b0af228ae9aa74485053",
+      "config_files_sha256": {
+        "config/cognition.toml": "186ef716d0b480fbc22da916508227d4b48fcbaf8c70cf464018e4273ec95456",
+        "config/default.toml": "6ced2fc0ec4bde7f54296be6f3bb214f85a0cf2b74e5c40061b978de46bd4189",
+        "config/social.toml": "612b2ba54c3f92a9a99564e0604f9aa5a2d9ef0d193f850699f4e41314ae58c2",
+        "config/vision.toml": "358c98dfb1a94c8bed630ec9c6b329c0f9fd4a5f4ce9209df533fde4a438c9ef"
+      },
+      "database_user_version": 4,
+      "acceptance": "automated_passed",
+      "linux_pytest_count": 34,
+      "windows_11": "physical_acceptance_pending",
+      "report": "reports/v0.5.md"
+    }
+  }
+}
