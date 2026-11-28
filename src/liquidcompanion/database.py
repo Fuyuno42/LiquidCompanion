@@ -11,6 +11,7 @@ MIGRATIONS = (
      "importance REAL NOT NULL, count INTEGER NOT NULL, updated REAL NOT NULL, "
      "archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind,key))",
      "CREATE INDEX memory_age ON memory(kind,archived,updated)"),
+    ("CREATE TABLE usage (day TEXT PRIMARY KEY, calls INTEGER NOT NULL, tokens INTEGER NOT NULL, last REAL NOT NULL)",),
 )
 
 

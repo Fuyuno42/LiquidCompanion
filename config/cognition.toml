@@ -1,0 +1,11 @@
+provider = "offline"
+openai_model = "gpt-4o-mini"
+gemini_model = "gemini-2.5-flash"
+compatible_model = "local-model"
+ollama_model = "llava"
+daily_tokens = 100000
+daily_calls = 20
+min_interval_s = 30
+timeout_s = 12
+max_output = 256
+share_memory = false

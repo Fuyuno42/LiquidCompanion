@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QLabel, QMenu, QMessageBox
 from .character import draw_character
 from .features import ENV, TRAITS, normalize
 from .social import Social
+from .chat import Chat
+from .cognition import eligible
 from .memory import Memory
 from .memory_ui import MemoryDialog
 from .sensors import Sampler
@@ -74,6 +76,7 @@ class Pet(QWidget):
         self.memory_enabled = store.preferences.get("memory", True)
         self.memory_dialog = MemoryDialog(self.memory, self)
         self.social = Social(store.preferences)
+        self.chat = Chat(self)
         self.panel = DebugPanel(self)
         self.panel.context = QLabel()
         self.panel.layout().addWidget(self.panel.context)
@@ -120,7 +123,11 @@ class Pet(QWidget):
             self.memory.observe(scene.label, app, context[0], wall)
         output = self.brain.step(fused, self.seconds, context)
         if self.social.decide(output, now):
+            self.bubble.setText("休息一下？")
+            self.bubble.adjustSize()
             self.bubble.show()
+            if eligible(output) and self.chat.options["provider"] != "offline":
+                self.chat.submit("根据现在的状态提供一条简短建议。",proactive=True)
         if now >= self.social.until:
             self.bubble.hide()
         self.panel.context.setText(f"活动 {scene.label} · 置信度 {scene.confidence:.2f} · 画面变化 {scene.change:.2f}")
@@ -178,6 +185,7 @@ class Pet(QWidget):
         dnd = menu.addAction("勿扰模式")
         dnd.setCheckable(True)
         dnd.setChecked(self.social.dnd)
+        chat = menu.addAction("对话与屏幕理解")
         memories = menu.addAction("长期记忆")
         reject = menu.addAction("暂时不互动")
         debug = menu.addAction("开发者面板")
@@ -201,6 +209,8 @@ class Pet(QWidget):
             elif action == reject:
                 self.respond(False)
                 self.bubble.hide()
+            elif action == chat:
+                self.chat.show()
             elif action == memories:
                 self.memory_dialog.refresh()
                 self.memory_dialog.show()
@@ -223,6 +233,7 @@ class Pet(QWidget):
             menu.deleteLater()
 
     def closeEvent(self, event):
+        self.chat.shutdown()
         self.frame_timer.stop()
         self.brain_timer.stop()
         if self.system:

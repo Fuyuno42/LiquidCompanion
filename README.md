@@ -80,3 +80,7 @@ Linux 复现使用 Python 3.11 虚拟环境，先从 `https://download.pytorch.o
 ### V0.4 本地记忆
 
 右键“长期记忆”可查询、添加事实、修改数值、删除及导出 JSON。程序按活动类别归并响应，以小时为单位学习忙碌程度，对长期未出现的记录降低影响并归档。只保存允许列表内的软件类别，不保存窗口标题或任意进程名。数据库升级前的 SQLite 一致备份位于用户数据目录的 backups/。
+
+### V0.5 按需认知
+
+右键“对话与屏幕理解”。默认 offline 提供本地状态与相关记忆摘要；需要通用语言生成时可选 Ollama、Gemini、OpenAI 或 compatible。config/cognition.toml 设置模型、每日 Token 和调用上限、冷却、超时、回复长度与记忆授权。Ollama 指向本机 OLLAMA_HOST；其余按提供方设置 GEMINI_API_KEY、OPENAI_API_KEY 或 COMPAT_BASE_URL 与可选 COMPAT_API_KEY 环境变量。消息不会触发系统操作。云端图片每次预览确认，默认不发送记忆文本。失败请求按保守估算记账，避免重试透支。实际服务费用取决于供应商的计价规则。
