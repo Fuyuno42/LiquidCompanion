@@ -1,0 +1,4 @@
+*.bat text eol=crlf
+*.csv text eol=lf
+*.pt binary
+*.png binary

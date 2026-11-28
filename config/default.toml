@@ -1,0 +1,8 @@
+[model]
+kind = "ltc"
+hidden_size = 32
+weights = "models/ltc-32-17.pt"
+
+[desktop]
+inference_ms = 1000
+animation_ms = 125

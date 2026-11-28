@@ -1,0 +1,25 @@
+name: Windows desktop tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Exercise Windows installer and launcher
+        shell: cmd
+        run: |
+          call install.bat <nul
+          if errorlevel 1 exit /b 1
+          call run.bat --help <nul
+      - name: Run model, Win32 adapter and Qt tests
+        run: .\.venv\Scripts\python.exe -m pytest -q
