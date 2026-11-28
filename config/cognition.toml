@@ -1,4 +1,7 @@
-provider = "offline"
+provider = "openai"
+vision_model = "gpt-4.1-mini"
+requests_per_minute = 8
+auto_cognition = false
 openai_model = "gpt-4o-mini"
 gemini_model = "gemini-2.5-flash"
 compatible_model = "local-model"

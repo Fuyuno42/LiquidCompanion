@@ -7,6 +7,9 @@ import os
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import quote, urlsplit
+
+from .api_errors import RequestProblem, hide_secrets
+from .credentials import ENV_KEYS
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -16,6 +19,7 @@ class Reply:
     insight: float = 0.5
     tokens: int = 0
     source: str = "offline"
+    ok: bool = True
 
 
 class Provider(Protocol):
@@ -38,24 +42,84 @@ def post(url, body, headers, timeout):
 
 
 def decode(text, tokens, source):
+    if not isinstance(text, str) or not text.strip():
+        raise RequestProblem("响应格式错误 · 服务没有返回回答文本。")
     try:
         obj = json.loads(text)
-        answer = str(obj["answer"])
-        insight = float(obj.get("insight", 0.5))
+    except ValueError:
+        obj = None
+    answer, insight = text, 0.5
+    if isinstance(obj, dict):
+        answer = obj.get("answer")
+        if not isinstance(answer, str) or not answer.strip():
+            raise RequestProblem("响应格式错误 · 服务返回的 answer 不是有效文本。")
+        try:
+            insight = float(obj.get("insight", 0.5))
+        except (ValueError, TypeError):
+            insight = 0.5
         if not math.isfinite(insight):
             insight = 0.5
-    except (ValueError, KeyError, TypeError):
-        answer, insight = str(text), 0.5
     return Reply(answer[:4000], min(1.0, max(0.0, insight)), max(0, int(tokens)), source)
 
 
+def validate_endpoint(url, name):
+    try:
+        addr = urlsplit(url)
+        local = addr.hostname in ("localhost", "127.0.0.1", "::1")
+        if (
+            not addr.hostname
+            or addr.username
+            or addr.password
+            or addr.query
+            or addr.fragment
+            or not (addr.scheme == "https" or (local and addr.scheme == "http"))
+            or (name == "ollama" and not local)
+        ):
+            raise ValueError
+        _ = addr.port
+    except ValueError:
+        raise RequestProblem(
+            "无效服务地址。使用 HTTPS 或本机回环 HTTP，凭据请填入独立 Key 输入框。"
+        ) from None
+
+
 class HTTPProvider:
-    def __init__(self, name, options, transport=post):
+    def __init__(self, name, options, transport=None, *, key=None):
         if name not in ("gemini", "openai", "compatible", "ollama"):
             raise ValueError("Unknown provider")
-        self.name, self.options, self.transport = name, options, transport
+        self.name, self.options, self.transport = name, options, transport or post
+        self.key = (
+            os.getenv(ENV_KEYS.get(name, ""), "")
+            if key is None and name in ENV_KEYS
+            else (key or "")
+        )
+
+    def validate(self):
+        if self.name in ("openai", "gemini") and not self.key.strip():
+            raise RequestProblem(f"缺少 {self.name} API Key，请打开统一设置输入并保存。")
+        if not self.options.get(self.name + "_model", "").strip():
+            raise RequestProblem("未选择模型，请打开统一设置。")
+        if self.key and (
+            not self.key.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in self.key)
+        ):
+            raise RequestProblem("API Key 含有非法字符，请重新粘贴。")
+        if self.name == "compatible" and not self.options.get(
+            "compatible_url", os.getenv("COMPAT_BASE_URL", "")
+        ):
+            raise RequestProblem("缺少兼容服务的 API 根地址，请在设置中填写。")
+
+        if self.name == "compatible":
+            validate_endpoint(
+                self.options.get("compatible_url", os.getenv("COMPAT_BASE_URL", "")), self.name
+            )
+        elif self.name == "ollama":
+            validate_endpoint(
+                self.options.get("ollama_url", os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")),
+                self.name,
+            )
 
     def generate(self, prompt, jpeg=None):
+        self.validate()
         name, opt = self.name, self.options
         encoded = base64.b64encode(jpeg).decode() if jpeg else None
         model = opt[name + "_model"]
@@ -67,7 +131,7 @@ class HTTPProvider:
                 + quote(model, safe="")
                 + ":generateContent"
             )
-            headers["x-goog-api-key"] = os.environ["GEMINI_API_KEY"]
+            headers["x-goog-api-key"] = self.key
             parts = [{"text": prompt}]
             if encoded:
                 parts.append({"inline_data": {"mime_type": "image/jpeg", "data": encoded}})
@@ -79,7 +143,12 @@ class HTTPProvider:
                 },
             }
         elif name == "ollama":
-            url = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
+            url = (
+                opt.get("ollama_url", os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")).rstrip(
+                    "/"
+                )
+                + "/api/chat"
+            )
             message = {"role": "user", "content": prompt}
             if encoded:
                 message["images"] = [encoded]
@@ -92,12 +161,13 @@ class HTTPProvider:
             }
         else:
             base = (
-                "https://api.openai.com/v1" if name == "openai" else os.environ["COMPAT_BASE_URL"]
+                "https://api.openai.com/v1"
+                if name == "openai"
+                else opt.get("compatible_url", os.getenv("COMPAT_BASE_URL", ""))
             )
             url = base.rstrip("/") + "/chat/completions"
-            key = os.environ["OPENAI_API_KEY"] if name == "openai" else os.getenv("COMPAT_API_KEY")
-            if key:
-                headers["Authorization"] = "Bearer " + key
+            if self.key:
+                headers["Authorization"] = "Bearer " + self.key
             content = [{"type": "text", "text": prompt}]
             if encoded:
                 content.append(
@@ -106,16 +176,9 @@ class HTTPProvider:
             body = {
                 "model": model,
                 "messages": [{"role": "user", "content": content}],
-                "max_tokens": opt["max_output"],
+                ("max_completion_tokens" if name == "openai" else "max_tokens"): opt["max_output"],
             }
-        addr = urlsplit(url)
-        local = addr.hostname in ("localhost", "127.0.0.1", "::1")
-        if addr.username or addr.password or addr.query or addr.fragment:
-            raise ValueError("Invalid endpoint")
-        if (addr.scheme != "https" and not (local and addr.scheme == "http")) or (
-            name == "ollama" and not local
-        ):
-            raise ValueError("Endpoint must use HTTPS or local loopback")
+        validate_endpoint(url, name)
         raw = self.transport(url, body, headers, opt["timeout_s"])
         if name == "gemini":
             text = "".join(p.get("text", "") for p in raw["candidates"][0]["content"]["parts"])
@@ -126,4 +189,4 @@ class HTTPProvider:
         else:
             text = raw["choices"][0]["message"]["content"]
             tokens = raw.get("usage", {}).get("total_tokens", 0)
-        return decode(text, tokens, name)
+        return decode(hide_secrets(text, self.key) if isinstance(text, str) else text, tokens, name)

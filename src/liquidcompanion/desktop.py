@@ -183,12 +183,13 @@ class Pet(QWidget):
                 not self.resources.pressure
                 and eligible(output)
                 and self.chat.options["provider"] != "offline"
+                and self.chat.options["auto_cognition"]
             ):
                 self.chat.submit("根据现在的状态提供一条简短建议。", proactive=True)
         if now >= self.social.until:
             self.bubble.hide()
         self.panel.context.setText(
-            f"活动 {scene.label} · 置信度 {scene.confidence:.2f} · 画面变化 {scene.change:.2f}"
+            f"{self.vision.status} · 活动 {scene.label} · 置信度 {scene.confidence:.2f} · 画面变化 {scene.change:.2f}"
         )
         if self.panel.isVisible():
             _, (calls, tokens, _) = usage(self.store.db)
@@ -257,7 +258,7 @@ class Pet(QWidget):
         self.chat.history.clear()
         self.memory_enabled = values["memory"]
         self.chat.provider.setCurrentText(values["provider"])
-        for key in ("share_memory", "daily_calls", "daily_tokens"):
+        for key in self.chat.options.keys() & values.keys():
             self.chat.options[key] = values[key]
         self.adapt.epoch += 1
         self.adapt.learner.enabled = values["learning"]

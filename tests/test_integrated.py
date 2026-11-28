@@ -11,7 +11,14 @@ def test_settings_and_full_offline_loop(app, tmp_path):
     cfg = Settings.load(ROOT / "config/default.toml")
     pet = Pet(Brain(cfg.weights), StateStore(tmp_path / "state.sqlite3"), cfg)
     options = initial_options()
-    options.update(vision=False, learning=True, memory=True, proactive=False, idle_learning=False)
+    options.update(
+        provider="offline",
+        vision=False,
+        learning=True,
+        memory=True,
+        proactive=False,
+        idle_learning=False,
+    )
     pet.apply_options(options)
     pet.tick()
     pet.respond(True)
@@ -29,7 +36,7 @@ def test_settings_and_full_offline_loop(app, tmp_path):
     dialog = SettingsDialog(pet)
     dialog.populate(initial_options())
     dialog.apply()
-    assert not pet.adapt.learner.enabled and pet.chat.options["provider"] == "offline"
+    assert not pet.adapt.learner.enabled and pet.chat.options["provider"] == "openai"
     assert pet.social.proactive
     pet.close()
 
@@ -75,7 +82,7 @@ def test_vision_memory_cognition_feedback_path(app, tmp_path, monkeypatch):
     )
     pet.apply_options(options)
     if pet.sampler.system:
-        monkeypatch.setattr(pet.sampler.system, "idle_seconds", lambda: 0.)
+        monkeypatch.setattr(pet.sampler.system, "idle_seconds", lambda: 0.0)
     pet.vision.foreground = lambda: (3, "code.exe")
     pet.vision.sensitive_visible = lambda _: False
     monkeypatch.setattr(
@@ -89,7 +96,9 @@ def test_vision_memory_cognition_feedback_path(app, tmp_path, monkeypatch):
             assert "coding" in prompt and "interaction preference" in prompt
             return Reply("专注中", 0.83, 24, "compatible")
 
-    monkeypatch.setattr(chat, "reason", lambda *args: reason(*args, provider=Service()))
+    monkeypatch.setattr(
+        chat, "reason", lambda *args, **kwargs: reason(*args, provider=Service(), **kwargs)
+    )
     pet.tick()
     assert pet.vision.scene.label == "coding"
     pet.respond(True)

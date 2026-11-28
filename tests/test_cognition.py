@@ -56,7 +56,7 @@ def test_budget_consent_memory_and_fallback(tmp_path):
         return reason(
             store.path,
             config,
-            "hello",
+            "当前状态",
             "reading",
             [0.5] * 8,
             [dict(key="x", text="private fact")],
@@ -65,10 +65,10 @@ def test_budget_consent_memory_and_fallback(tmp_path):
         )
 
     assert "尚未获准" in ask(jpeg=b"image").text and not calls
-    assert ask(jpeg=b"image", consent=True).source == "mock" and len(calls) == 2
+    assert ask(jpeg=b"image", consent=True, proactive=True).source == "mock" and len(calls) == 2
     assert "private fact" not in calls[-1]
-    assert usage(store.db)[1][0] == 2 and "冷却" in ask().text
-    config.update(min_interval_s=0, share_memory=True)
+    assert usage(store.db)[1][0] == 2 and "冷却" in ask(proactive=True).text
+    config.update(share_memory=True)
     assert ask().source == "mock" and "private fact" in calls[-1]
     assert "预算" in ask().text
     config.update(provider="offline")
@@ -92,5 +92,7 @@ def test_token_limit_and_permanent_failure(tmp_path):
     c["daily_tokens"] = 10
     assert "预算" in ask().text and usage(store.db)[1][0] == 0
     c["daily_tokens"] = 9000
-    assert ask().source == "offline" and usage(store.db)[1][0] == 2
+    reply = ask()
+    assert not reply.ok and reply.source == "compatible" and "超时" in reply.text
+    assert usage(store.db)[1][0] == 2
     store.close()

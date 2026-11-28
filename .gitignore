@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 *.sqlite*
+*.dpapi
 work/
 *.egg-info/
 build/
