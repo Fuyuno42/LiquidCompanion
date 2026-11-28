@@ -1,0 +1,1 @@
+"""LiquidCompanion offline desktop agent."""

@@ -1,0 +1,173 @@
+import math
+import sqlite3
+import sys
+import time
+from datetime import datetime
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import (QApplication, QDialog, QLabel, QMenu, QMessageBox,
+                               QPlainTextEdit, QVBoxLayout, QWidget)
+
+from .character import draw_character
+from .features import ENV, STATES, normalize
+from .sensors import Sampler
+
+
+class DebugPanel(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("LiquidCompanion · 开发者面板")
+        self.setMinimumSize(440, 385)
+        layout = QVBoxLayout(self)
+        self.scores = QLabel()
+        self.details = QPlainTextEdit()
+        self.details.setReadOnly(True)
+        layout.addWidget(self.scores)
+        layout.addWidget(self.details)
+
+    def refresh(self, brain, seconds):
+        self.scores.setText("  ·  ".join((brain.network.kind.upper(), brain.behavior,
+                                          f"Δt {seconds:.2f} s")) + "\n" +
+                            "\n".join(f"{label}    {value:.3f}" for label, value in
+                                      zip(STATES, brain.output[0].tolist())))
+        def rows(vector):
+            values = vector[0].tolist()
+            return "\n".join("  ".join(f"{v: .3f}" for v in values[i:i + 8])
+                             for i in range(0, len(values), 8))
+        tau = brain.tau()
+        features = "暂无" if brain.inputs is None else "  ".join(
+            f"{key}={val:.2f}" for key, val in zip(ENV, brain.inputs[0].tolist()))
+        self.details.setPlainText("归一化环境输入\n" + features + "\n\n隐藏状态 h\n" + rows(brain.hidden) +
+                                  "\n\n有效时间常数 τ (s)\n" +
+                                  ("暂无" if tau is None else rows(tau)))
+
+
+class Pet(QWidget):
+    def __init__(self, brain, store, settings):
+        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
+                         Qt.WindowType.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setWindowTitle("LiquidCompanion")
+        self.setToolTip("拖动以移动 · 点击互动 · 右键设置")
+        self.setFixedSize(160, 125)
+        self.brain, self.store = brain, store
+        self.sampler = Sampler()
+        self.system = None
+        if sys.platform == "win32":
+            from .windows import WindowsActivity
+            self.system = WindowsActivity(int(self.winId()), self.sampler)
+            self.sampler.system = self.system
+            QApplication.instance().installNativeEventFilter(self.system)
+        self.panel = DebugPanel(self)
+        self.drag_start = None
+        self.dragged = False
+        self.animate = True
+        self.phase = 0.0
+        self.last = time.monotonic()
+        self.seconds = 0.0
+        self.frame_timer = QTimer(self)
+        self.frame_timer.timeout.connect(self.frame)
+        self.frame_timer.start(settings.animation_ms)
+        self.brain_timer = QTimer(self)
+        self.brain_timer.timeout.connect(self.tick)
+        self.brain_timer.start(settings.inference_ms)
+
+    def frame(self):
+        pos = QCursor.pos()
+        self.sampler.poll(pos.x(), pos.y())
+        if self.animate:
+            self.phase = (self.phase + .24) % math.tau
+            self.update()
+
+    def tick(self):
+        now = time.monotonic()
+        self.seconds = max(now - self.last, 1e-6)
+        self.last = now
+        clock = datetime.now()
+        values = normalize(self.sampler.take(), self.seconds,
+                           clock.hour + clock.minute / 60 + clock.second / 3600)
+        self.brain.step(values, self.seconds)
+        if self.panel.isVisible():
+            self.panel.refresh(self.brain, self.seconds)
+        self.update()
+
+    def paintEvent(self, event):
+        draw_character(self, self.brain.behavior, self.phase)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.drag_start = event.globalPosition().toPoint()
+            self.start_position = self.pos()
+            self.dragged = False
+
+    def mouseMoveEvent(self, event):
+        if self.drag_start is not None:
+            delta = event.globalPosition().toPoint() - self.drag_start
+            if self.dragged or delta.manhattanLength() >= QApplication.startDragDistance():
+                self.dragged = True
+                self.move(self.start_position + delta)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.drag_start is not None:
+            if not self.dragged:
+                self.sampler.activity.interactions += 1
+            self.drag_start = None
+
+    def toggle_panel(self):
+        self.panel.refresh(self.brain, self.seconds)
+        self.panel.setVisible(not self.panel.isVisible())
+
+    def reset_state(self):
+        self.store.clear()
+        self.brain.reset()
+        self.panel.refresh(self.brain, self.seconds)
+        self.update()
+
+    def contextMenuEvent(self, event):
+        menu = QMenu(self)
+        animate = menu.addAction("角色动画")
+        animate.setCheckable(True)
+        animate.setChecked(self.animate)
+        debug = menu.addAction("开发者面板")
+        save = menu.addAction("保存当前状态")
+        restore = menu.addAction("恢复已保存状态")
+        reset = menu.addAction("重置内部状态")
+        menu.addSeparator()
+        quit_action = menu.addAction("退出")
+        action = menu.exec(event.globalPos())
+        try:
+            if action == animate:
+                self.animate = animate.isChecked()
+            elif action == debug:
+                self.toggle_panel()
+            elif action == save:
+                self.store.save(self.brain)
+            elif action == restore:
+                if not self.store.restore(self.brain):
+                    QMessageBox.information(self, "LiquidCompanion", "当前模型还没有存档。")
+                self.panel.refresh(self.brain, self.seconds)
+                self.update()
+            elif action == reset:
+                self.reset_state()
+            elif action == quit_action:
+                self.close()
+        except (OSError, sqlite3.Error, ValueError) as error:
+            QMessageBox.warning(self, "状态存储", str(error))
+        finally:
+            menu.deleteLater()
+
+    def closeEvent(self, event):
+        self.frame_timer.stop()
+        self.brain_timer.stop()
+        if self.system:
+            QApplication.instance().removeNativeEventFilter(self.system)
+            self.system.close()
+        try:
+            self.store.save(self.brain)
+        except (OSError, sqlite3.Error, ValueError) as error:
+            QMessageBox.warning(self, "无法保存退出状态", str(error))
+        self.store.close()
+        self.panel.close()
+        super().closeEvent(event)
+        QApplication.instance().quit()
