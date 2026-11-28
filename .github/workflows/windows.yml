@@ -2,7 +2,7 @@ name: Windows desktop tests
 on:
   pull_request:
   push:
-    branches: [main, fix/v0.6.1-cognition]
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        revision: ${{ fromJSON(github.event_name == 'pull_request' && '["head","v0.1.0","v0.2.0","v0.3.0","v0.4.0","v0.5.0","v0.6.0"]' || '["head"]') }}
+        revision: ${{ fromJSON(github.event_name == 'pull_request' && '["head","v0.1.0","v0.2.0","v0.3.0","v0.4.0","v0.5.0","v0.6.0","v0.6.1"]' || '["head"]') }}
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
