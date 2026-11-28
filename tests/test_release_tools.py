@@ -27,7 +27,11 @@ def test_isolated_downgrade(tmp_path, model_path):
     store.save(brain)
     Memory(store.db).feedback("coding", True, 123)
     out = tmp_path / "rollback"
+    sealed = profile / "credential-test.dpapi"
+    sealed.write_bytes(b"encrypted test fixture")
     restore("v0.1.0", profile, out, repository=repo)
+    assert sealed.exists()
+    assert not list(out.rglob("*.dpapi"))
     assert git("rev-parse", "HEAD") == head
     assert store.db.execute("SELECT count(*) FROM memory").fetchone()[0] > 0
     with (

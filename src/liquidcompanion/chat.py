@@ -118,6 +118,11 @@ class Chat(QDialog):
                 "当前屏幕",
                 "我的屏幕",
                 "看看屏幕",
+                "屏幕上",
+                "屏幕里",
+                "屏幕中",
+                "屏幕显示",
+                "screen right now",
                 "现在的屏幕",
                 "my screen",
                 "current screen",
@@ -195,6 +200,8 @@ class Chat(QDialog):
             else f"接收服务：{name} / "
             + self.options["vision_model" if name == "openai" else name + "_model"]
         )
+        if destination and name in ("compatible", "ollama"):
+            destination += " · " + self.options[name + "_url"]
         dialog = FramePreview(self, jpeg, status, question, destination)
         accepted = dialog.exec() == QDialog.Accepted
         dialog.deleteLater()

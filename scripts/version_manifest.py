@@ -41,7 +41,7 @@ def generate(through=len(TAGS)):
             config_files_sha256=files("config"),
             database_user_version=SCHEMAS[tag],
             acceptance="user_accepted_v0.1" if index == 1 else "automated_passed",
-            linux_pytest_count=[22, 24, 26, 28, 34, 43, 56][index - 1],
+            linux_pytest_count=[22, 24, 26, 28, 34, 43, 57][index - 1],
             windows_11="user_accepted" if index == 1 else "physical_acceptance_pending",
             report="reports/validation.md"
             if index == 1

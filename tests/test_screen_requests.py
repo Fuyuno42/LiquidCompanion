@@ -89,3 +89,38 @@ def test_capture_failure_states_and_manual_privacy():
     app[0] = (2, "book.exe")
     assert p.capture(manual=True) is None and "显示器 4" in p.status
     assert p.last is None and p.scene.label == "unknown"
+
+
+def test_manual_chat_during_proactive_and_failed_reply(app, tmp_path, monkeypatch):
+    from threading import Event
+    from liquidcompanion.providers import Reply
+
+    entered, release = Event(), Event()
+
+    def service(*args, proactive, key_override):
+        if proactive:
+            entered.set()
+            assert release.wait(5)
+            return Reply("主动建议", 0.55, 12, "openai")
+        if args[2] == "手动问题":
+            return Reply("手动回答", 0.61, 9, "openai")
+        return Reply("HTTP 403 · 模型权限不足", source="openai", ok=False)
+
+    cfg = Settings.load(Path(__file__).resolve().parents[1] / "config/default.toml")
+    pet = Pet(Brain(cfg.weights), StateStore(tmp_path / "db"), cfg)
+    monkeypatch.setattr(chat, "reason", service)
+    c = pet.chat
+    try:
+        assert c.submit("主动建议", proactive=True) and entered.wait(5)
+        assert c.submit("手动问题") and c.future.result(timeout=5).ok
+        c.finish()
+        assert c.history == ["手动问题", "手动回答"] and not c.auto_future.done()
+        assert c.submit("第二个问题") and not c.future.result(timeout=5).ok
+        c.finish()
+        assert c.history == ["手动问题", "手动回答"] and pet.social.insight == 0.61
+        assert c.log.toPlainText().endswith("openai · HTTP 403 · 模型权限不足")
+    finally:
+        release.set()
+        if c.auto_future:
+            c.auto_future.result(timeout=5)
+        pet.close()
