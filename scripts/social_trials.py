@@ -1,4 +1,5 @@
 """Simulate independent days and report observable invitation rates."""
+
 import csv
 from pathlib import Path
 import numpy as np
@@ -19,11 +20,11 @@ def run(seed, outgoing):
     invitations = busy_invites = switches = 0
     last = None
     for i in range(360):
-        busy = (i//30)%2 == 0
-        env = [rng.uniform(0,.2), .8 if busy else .01, 0. if busy else .8,0,0,.4,.6]
-        c = social.context(env, "work" if busy else "idle", 5.)
-        y = brain.step(env,5.,c)
-        if social.decide(y,5*i):
+        busy = (i // 30) % 2 == 0
+        env = [rng.uniform(0, 0.2), 0.8 if busy else 0.01, 0.0 if busy else 0.8, 0, 0, 0.4, 0.6]
+        c = social.context(env, "work" if busy else "idle", 5.0)
+        y = brain.step(env, 5.0, c)
+        if social.decide(y, 5 * i):
             invitations += 1
             busy_invites += int(busy)
             social.respond(not busy)
@@ -34,9 +35,17 @@ def run(seed, outgoing):
 
 
 if __name__ == "__main__":
-    rows = [run(s,o) for s in (701,702,703) for o in (.15,.55,.95)]
-    with open("reports/v03-social.csv","w",newline="") as f:
-        w=csv.writer(f)
-        w.writerow(["seed","outgoing","invitations_per_half_hour","busy_invitations","behavior_switches"])
+    rows = [run(s, o) for s in (701, 702, 703) for o in (0.15, 0.55, 0.95)]
+    with open("reports/v03-social.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(
+            [
+                "seed",
+                "outgoing",
+                "invitations_per_half_hour",
+                "busy_invitations",
+                "behavior_switches",
+            ]
+        )
         w.writerows(rows)
     print(rows)

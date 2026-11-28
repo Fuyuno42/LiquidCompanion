@@ -2,15 +2,22 @@ name: Windows desktop tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/continuous-v02-v06]
 permissions:
   contents: read
 jobs:
   desktop:
+    name: Windows / ${{ matrix.revision }}
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(github.event_name == 'pull_request' && '["head","v0.1.0","v0.2.0","v0.3.0","v0.4.0","v0.5.0"]' || '["head"]') }}
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision == 'head' && github.sha || matrix.revision }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'

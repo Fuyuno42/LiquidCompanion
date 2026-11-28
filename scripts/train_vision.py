@@ -1,5 +1,5 @@
 """Fit a compact PCA appearance encoder and class centroids to synthetic desktop layouts."""
-from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -7,8 +7,14 @@ from liquidcompanion.vision import LABELS, MODEL, descriptor
 
 
 def frame(label, rng):
-    base = dict(work=(237, 235, 222), reading=(248, 249, 250), coding=(45, 40, 38),
-                video=(115, 90, 140), game=(63, 140, 62), idle=(85, 85, 80))[label]
+    base = dict(
+        work=(237, 235, 222),
+        reading=(248, 249, 250),
+        coding=(45, 40, 38),
+        video=(115, 90, 140),
+        game=(63, 140, 62),
+        idle=(85, 85, 80),
+    )[label]
     im = np.full((128, 192, 3), base, np.uint8)
     if label in ("work", "reading", "coding"):
         for y in range(12, 125, int(rng.integers(6, 10))):
@@ -20,7 +26,9 @@ def frame(label, rng):
     elif label in ("game", "video"):
         for _ in range(10):
             x, y = rng.integers([0, 0], [192, 128])
-            cv2.circle(im, (x, y), int(rng.integers(4, 15)), tuple(map(int,rng.integers(0,255,3))), -1)
+            cv2.circle(
+                im, (x, y), int(rng.integers(4, 15)), tuple(map(int, rng.integers(0, 255, 3))), -1
+            )
         if label == "video":
             im[:16] = im[-16:] = 10
     noise = rng.normal(0, 4, im.shape) + rng.uniform(-12, 12)

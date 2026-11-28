@@ -1,4 +1,5 @@
 """Stateful online inference and one local, model-specific SQLite checkpoint."""
+
 import hashlib
 import io
 import json
@@ -55,32 +56,46 @@ class StateStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
         from .database import migrate, Preferences
+
         self.path = path
         migrate(self.db, path)
         self.preferences = Preferences(self.db)
         with self.db:
-            self.db.execute("CREATE TABLE IF NOT EXISTS checkpoint "
-                            "(id INTEGER PRIMARY KEY CHECK(id=1), model TEXT, payload TEXT)")
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS checkpoint "
+                "(id INTEGER PRIMARY KEY CHECK(id=1), model TEXT, payload TEXT)"
+            )
 
     def save(self, brain):
         data = [brain.hidden.tolist(), brain.output.tolist()]
         with self.db:
-            self.db.execute("INSERT OR REPLACE INTO model_checkpoint SELECT model,payload "
-                            "FROM checkpoint WHERE model != ?", (brain.identity,))
-            self.db.execute("INSERT OR REPLACE INTO checkpoint VALUES (1, ?, ?)",
-                            (brain.identity, json.dumps(data, allow_nan=False)))
+            self.db.execute(
+                "INSERT OR REPLACE INTO model_checkpoint SELECT model,payload "
+                "FROM checkpoint WHERE model != ?",
+                (brain.identity,),
+            )
+            self.db.execute(
+                "INSERT OR REPLACE INTO checkpoint VALUES (1, ?, ?)",
+                (brain.identity, json.dumps(data, allow_nan=False)),
+            )
 
     def restore(self, brain):
-        row = self.db.execute("SELECT payload FROM checkpoint WHERE id=1 AND model=?",
-                              (brain.identity,)).fetchone()
+        row = self.db.execute(
+            "SELECT payload FROM checkpoint WHERE id=1 AND model=?", (brain.identity,)
+        ).fetchone()
         if row is None:
-            row = self.db.execute("SELECT payload FROM model_checkpoint WHERE model=?",
-                                  (brain.identity,)).fetchone()
+            row = self.db.execute(
+                "SELECT payload FROM model_checkpoint WHERE model=?", (brain.identity,)
+            ).fetchone()
         if row is None:
             return False
         h, y = (torch.tensor(item, dtype=torch.float32) for item in json.loads(row[0]))
-        if (h.shape != brain.hidden.shape or y.shape != brain.output.shape
-                or not torch.isfinite(h).all() or not ((0 <= y) & (y <= 1)).all()):
+        if (
+            h.shape != brain.hidden.shape
+            or y.shape != brain.output.shape
+            or not torch.isfinite(h).all()
+            or not ((0 <= y) & (y <= 1)).all()
+        ):
             raise ValueError("Invalid saved state")
         brain.hidden, brain.output, brain.inputs = h, y, None
         return True
