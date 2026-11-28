@@ -10,7 +10,7 @@ from pathlib import Path
 from liquidcompanion.memory import Memory
 from liquidcompanion.runtime import Brain, StateStore
 from liquidcompanion.settings import Settings
-from release_tools import TAGS, restore
+from release_tools import TAGS, SCHEMAS, restore
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOT = """
@@ -60,7 +60,7 @@ def main():
             with sqlite3.connect(out / "backup/state.sqlite3") as backup:
                 assert backup.execute("SELECT count(*) FROM memory").fetchone()[0] == count
             backup.close()
-            assert version == TAGS.index(tag)
+            assert version == SCHEMAS[tag]
             rows.append((tag, sha, version, "booted_and_saved", count))
         with sqlite3.connect(profile / "state.sqlite3") as db:
             assert db.execute("SELECT count(*) FROM memory").fetchone()[0] == count

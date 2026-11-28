@@ -2,7 +2,7 @@ name: Windows desktop tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, fix/v0.6.1-cognition]
 permissions:
   contents: read
 jobs:
@@ -31,6 +31,11 @@ jobs:
           call run.bat --help <nul
       - name: Run model, Win32 adapter and Qt tests
         run: .\.venv\Scripts\python.exe -m pytest -q
+      - name: Verify real Win32 foreground and MSS capture on a synthetic window
+        if: matrix.revision == 'head' || matrix.revision == 'v0.6.1'
+        env:
+          PYTHONPATH: src;scripts
+        run: .\.venv\Scripts\python.exe scripts/windows_capture_probe.py
       - name: Verify manifest and boot all restored releases
         if: matrix.revision == 'head' && github.event_name == 'pull_request'
         env:

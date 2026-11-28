@@ -65,7 +65,8 @@ class WindowsActivity(QAbstractNativeEventFilter):
         pid = W.DWORD()
         self.window_pid(hwnd, C.byref(pid))
         if pid.value == os.getpid():
-            return None
+            # A known foreground window; screen classification still works without an app hint.
+            return hwnd, "liquidcompanion"
         try:
             return hwnd, psutil.Process(pid.value).name().lower()
         except (psutil.Error, OSError):

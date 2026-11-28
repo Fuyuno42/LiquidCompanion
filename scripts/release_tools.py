@@ -13,7 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REMOTE = "https://github.com/Fuyuno42/LiquidCompanion.git"
-TAGS = tuple(f"v0.{i}.0" for i in range(1, 7))
+SCHEMAS = {**{f"v0.{i}.0": i - 1 for i in range(1, 7)}, "v0.6.1": 5}
+TAGS = tuple(SCHEMAS)
 # Schema 0 is the original checkpoint table. Later changes are additive.
 INTRODUCED = (
     ("checkpoint",),
@@ -34,11 +35,16 @@ def snapshot(source, destination):
     if not source.exists():
         return
     for path in source.iterdir():
-        if path.is_symlink() or path.name in (
-            "state.sqlite3",
-            "state.sqlite3-wal",
-            "state.sqlite3-shm",
-            "state.sqlite3-journal",
+        if (
+            path.is_symlink()
+            or path.suffix == ".dpapi"
+            or path.name
+            in (
+                "state.sqlite3",
+                "state.sqlite3-wal",
+                "state.sqlite3-shm",
+                "state.sqlite3-journal",
+            )
         ):
             continue
         target = destination / path.name
@@ -116,7 +122,7 @@ def restore(tag, source_data, out, repository=ROOT):
     with (checkout / "config/default.toml").open("rb") as stream:
         weights = tomllib.load(stream)["model"]["weights"]
     identity = hashlib.sha256((checkout / weights).read_bytes()).hexdigest()
-    project(out / "backup", out / "data", TAGS.index(tag), identity)
+    project(out / "backup", out / "data", SCHEMAS[tag], identity)
     (out / "install.bat").write_text(
         '@echo off\ncall "%~dp0source\\install.bat"\n', encoding="ascii", newline="\r\n"
     )
@@ -138,7 +144,7 @@ def main():
     tag = args.version
     if not tag:
         print("  ".join(f"{i + 1}. {t}" for i, t in enumerate(TAGS)))
-        index = int(input("Version (1-6): "))
+        index = int(input(f"Version (1-{len(TAGS)}): "))
         if not 1 <= index <= len(TAGS):
             raise ValueError("Unknown release")
         tag = TAGS[index - 1]
