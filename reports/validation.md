@@ -14,6 +14,10 @@
 
 实验的种子、样本数、测量口径与数值见 [实验报告](experiments.md) 和 [桌面进程测试](desktop.md)。本地模型到六种表情的映射见 [Qt 渲染图](expressions.png)。
 
+## Windows Server 2022 自动化验证
+
+GitHub 托管的 x64 Windows Server 2022 运行器实际执行了仓库的 `install.bat` 和 `run.bat --help`。同一个虚拟环境运行 pytest，**22 项通过，用时 7.96 秒**。桌面入口测试使用原生 Windows Qt 后端，覆盖窗口创建、Raw Input 设备注册、推理计时器和正常退出时注销设备。输入包计数测试使用构造的包头，真实设备活动仍需下列实机验收。[完整运行记录](https://github.com/Fuyuno42/LiquidCompanion/actions/runs/46111485164)
+
 ## Windows 11 实机待验收
 
 - 在全新 x64 Windows 11 环境双击 install.bat，随后断开网络，双击 run.bat，检查首次启动、退出和再次启动时状态接续。
